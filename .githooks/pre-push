@@ -1,8 +1,26 @@
 #!/bin/sh
 set -eu
 cd "$(git rev-parse --show-toplevel)"
-needle='"privateKey""Base64"[ ]*:'
-if git grep -n -I -E "$needle|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk-ant-[A-Za-z0-9_-]{20,}" -- .; then
-  echo "pre-push: secret-shaped content found in tracked files" >&2
-  exit 1
+needle="\"privateKey""Base64\"[ ]*:"
+pattern="$needle|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk-ant-[A-Za-z0-9_-]{20,}"
+zero=0000000000000000000000000000000000000000
+revisions=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$local_sha" = "$zero" ]; then
+    continue
+  fi
+  if [ "$remote_sha" = "$zero" ]; then
+    revisions="$revisions $local_sha"
+  else
+    revisions="$revisions $(git rev-list "$local_sha" --not "$remote_sha")"
+  fi
+done
+if [ -z "$revisions" ]; then
+  revisions="HEAD"
 fi
+for revision in $revisions; do
+  if git grep -n -I -E "$pattern" "$revision" -- .; then
+    echo "pre-push: secret-shaped content found in pushed commits" >&2
+    exit 1
+  fi
+done

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 function listTrackedFiles(): string[] {
@@ -25,6 +27,36 @@ test('pre-push hook scans tracked files for secrets', () => {
   assert.ok(hook.startsWith('#!/bin/sh'));
   assert.match(hook, /git grep/);
   assert.match(hook, /privateKey["']+Base64/);
+});
+
+test('pre-push hook rejects a pushed identity JSON', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bot2bot-hook-'));
+  const remote = join(root, 'remote.git');
+  const work = join(root, 'work');
+  execFileSync('git', ['init', '-q', '--bare', remote]);
+  execFileSync('git', ['init', '-q', '-b', 'main', work]);
+  for (const [key, value] of [
+    ['user.name', 'Test'],
+    ['user.email', 'test@example.com'],
+    ['core.hooksPath', '.githooks'],
+  ]) {
+    execFileSync('git', ['config', key, value], { cwd: work });
+  }
+  mkdirSync(join(work, '.githooks'));
+  const hookPath = join(work, '.githooks/pre-push');
+  copyFileSync('.githooks/pre-push', hookPath);
+  chmodSync(hookPath, 0o755);
+  const privateKeyField = ['privateKey', 'Base64'].join('');
+  writeFileSync(
+    join(work, 'identity.json'),
+    JSON.stringify({ [privateKeyField]: 'secret', publicKeyBase64: 'public' }),
+  );
+  execFileSync('git', ['add', '.'], { cwd: work });
+  execFileSync('git', ['commit', '-q', '-m', 'bad'], { cwd: work });
+  execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: work });
+  assert.throws(() =>
+    execFileSync('git', ['push', 'origin', 'main'], { cwd: work, stdio: 'pipe' }),
+  );
 });
 
 test('README exposes endpoint, keygen, pinning, and one-command initiation', () => {

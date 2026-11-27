@@ -44,3 +44,12 @@ export function decodeEnvelope(value: Uint8Array): Record<string, unknown> {
   }
   return envelope;
 }
+
+export function isResponderEnvelope(value: Uint8Array, room: string): boolean {
+  try {
+    const envelope = decodeEnvelope(value);
+    return envelope.room === room && envelope.role === 'taimoorkhan';
+  } catch {
+    return false;
+  }
+}

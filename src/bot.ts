@@ -12,7 +12,7 @@ import {
   type PublicKeyRecord,
 } from './identity.js';
 import { authorizePeer } from './peer-store.js';
-import { decodeEnvelope, type Envelope } from './protocol.js';
+import { decodeEnvelope, isResponderEnvelope, type Envelope } from './protocol.js';
 import { reply } from './reply.js';
 import {
   createEphemeral,
@@ -232,8 +232,8 @@ export async function initiate(config: Config, message: string): Promise<string>
     const onMessage = (_topic: string, payload: Uint8Array): void => {
       void (async () => {
         try {
+          if (!isResponderEnvelope(payload, config.roomId)) return;
           const envelope = decodeEnvelope(payload) as unknown as Envelope;
-          if (envelope.room !== config.roomId || envelope.role !== 'taimoorkhan') return;
           if (envelope.type === 'hello-ack') {
             const responderHello = parseHello(envelope.payload);
             if (!verifyHello(responderHello, Date.now(), config.roomId)) return;
@@ -265,8 +265,10 @@ export async function initiate(config: Config, message: string): Promise<string>
             resolve(received.text);
           }
         } catch (error: unknown) {
-          cleanup();
-          reject(error instanceof Error ? error : new Error(String(error)));
+          console.warn(
+            '[bot2bot] dropped responder packet',
+            error instanceof Error ? error.message : String(error),
+          );
         }
       })();
     };
