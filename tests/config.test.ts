@@ -9,4 +9,12 @@ test('config parses booleans and defaults', () => {
   assert.equal(config.roomId, 'taimoorkhan-cmem');
   assert.equal(config.allowFirstPeer, true);
   assert.equal(config.aiReply, false);
+  assert.equal(config.responderPublicKeyPath, 'keys/taimoorkhan.public.json');
+  assert.equal(
+    loadConfig({
+      IDENTITY_KEY_FILE: '/tmp/key.json',
+      RESPONDER_PUBLIC_KEY_FILE: '/tmp/peer.json',
+    }).responderPublicKeyPath,
+    '/tmp/peer.json',
+  );
 });

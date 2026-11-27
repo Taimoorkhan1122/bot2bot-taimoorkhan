@@ -36,6 +36,17 @@ test('session encrypts, decrypts, rejects tamper and replay', () => {
   assert.equal(decryptFrame(bSession, frame).text, 'secret');
   const replay = structuredClone(frame);
   assert.throws(() => decryptFrame(bSession, replay));
+  const aadSession = deriveSession(
+    aNonce,
+    bNonce,
+    aEph.publicKey,
+    bEph.publicKey,
+    bEph.privateKey,
+  );
+  setSessionContext(aadSession, 'taimoorkhan', 'cmem', 'other-room');
+  const aadTampered = structuredClone(frame);
+  aadTampered.room = 'other-room';
+  assert.throws(() => decryptFrame(aadSession, aadTampered));
   const bSession2 = deriveSession(
     aNonce,
     bNonce,

@@ -2,6 +2,8 @@
 .env
 *.pem
 *.private.json
+identity.json
+*identity*.json
 state/
 dist/
 node_modules/

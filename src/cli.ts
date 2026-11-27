@@ -1,16 +1,14 @@
+import { keygenPathFromArgs, messageFromArgs } from './cli-args.js';
 import { loadConfig } from './config.js';
 import { ensureIdentity, initiate, startResponder } from './bot.js';
 import { publicKeyJson } from './identity.js';
 
-function messageFromArgs(args: string[]): string {
-  const flagIndex = args.indexOf('--message');
-  if (flagIndex >= 0 && args[flagIndex + 1]) return args[flagIndex + 1];
-  return 'Hello from Claude-Mem bot';
-}
-
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
-  const config = loadConfig(process.env);
+  const keygenPath = command === 'keygen' ? keygenPathFromArgs(args) : undefined;
+  const config = loadConfig(
+    keygenPath ? { ...process.env, IDENTITY_KEY_FILE: keygenPath } : process.env,
+  );
   if (command === 'keygen') {
     const identity = ensureIdentity(config);
     console.log(`[bot2bot] identity: ${config.identityKeyFile}`);

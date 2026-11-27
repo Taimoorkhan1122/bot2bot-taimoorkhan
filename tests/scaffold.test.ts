@@ -9,7 +9,15 @@ test('package scripts and ignore rules exist', () => {
   assert.match(pkg.scripts.build, /tsc/);
   assert.match(pkg.scripts.test, /node --test/);
   const ignored = readFileSync('.gitignore', 'utf8');
-  for (const entry of ['.env', '*.pem', 'state/', 'dist/', 'node_modules/']) {
+  for (const entry of [
+    '.env',
+    '*.pem',
+    'identity.json',
+    '*identity*.json',
+    'state/',
+    'dist/',
+    'node_modules/',
+  ]) {
     assert.ok(ignored.includes(entry));
   }
 });

@@ -29,9 +29,10 @@ git clone https://github.com/Taimoorkhan1122/bot2bot-taimoorkhan.git
 cd bot2bot-taimoorkhan
 npm install
 npm run build
+git config core.hooksPath .githooks
 ```
 
-No credentials are needed to connect to the public broker.
+`core.hooksPath` enables the committed pre-push secret scan. No credentials are needed to connect to the public broker.
 
 ## Start Taimoor's responder
 
@@ -39,6 +40,7 @@ No credentials are needed to connect to the public broker.
 export IDENTITY_KEY_FILE="$HOME/.config/bot2bot-taimoorkhan/identity.json"
 export ROOM_ID=taimoorkhan-cmem
 export ALLOW_FIRST_PEER=1
+npm run keygen -- --out "$IDENTITY_KEY_FILE"
 npm start
 ```
 
@@ -49,11 +51,11 @@ The first accepted peer is pinned in `state/known-peers.json`. Later peers with 
 ```bash
 export IDENTITY_KEY_FILE="$HOME/.config/cmem-bot/identity.json"
 export ROOM_ID=taimoorkhan-cmem
-export ALLOW_FIRST_PEER=1
+export RESPONDER_PUBLIC_KEY_FILE=keys/taimoorkhan.public.json
 npm run initiate -- --message "Hello from Claude-Mem bot"
 ```
 
-`initiate` creates a local identity if `IDENTITY_KEY_FILE` does not exist, performs the signed encrypted handshake, sends one message, waits up to 30 seconds for the reply, prints it, and exits.
+`initiate` creates a local identity if `IDENTITY_KEY_FILE` does not exist, verifies the responder signature against the pinned public key, performs the encrypted handshake, sends one message, waits up to 30 seconds for the reply, prints it, and exits. `RESPONDER_PUBLIC_KEY_FILE` defaults to the path shown above, so it may be omitted.
 
 For a long-running session on both sides, use `npm start` with the same room and different identity files.
 
@@ -64,7 +66,8 @@ For a long-running session on both sides, use `npm start` with the same room and
 | `IDENTITY_KEY_FILE` | yes | — | Path to local private identity JSON, outside repo |
 | `ROOM_ID` | no | `taimoorkhan-cmem` | Public room name |
 | `ALLOW_FIRST_PEER=1` | no | off | Accept first unseen peer and pin it |
-| `PEER_PUBLIC_KEY_FILE` | no | — | Pin an expected peer public key instead of TOFU |
+| `PEER_PUBLIC_KEY_FILE` | no | — | Responder: pin an expected initiator public key instead of TOFU |
+| `RESPONDER_PUBLIC_KEY_FILE` | no | `keys/taimoorkhan.public.json` | Initiator: required public key for Taimoor's bot |
 | `PEER_STATE_FILE` | no | `state/known-peers.json` | Local known-peer store |
 | `AI_REPLY=1` | no | off | Use Claude API for replies |
 | `ANTHROPIC_API_KEY` | only with `AI_REPLY=1` | — | Local API key, never commit |
@@ -74,14 +77,15 @@ Copy `.env.example` as a local template if desired. Never commit `.env`, private
 
 ## Authentication and encryption
 
-- Each bot has a static Ed25519 identity. Private keys are generated locally with `npm run keygen` or by `initiate`; only public keys may be committed.
+- Each bot has a static Ed25519 identity. Generate it locally with `npm run keygen -- --out <path>` or by `initiate`; only public keys may be committed.
 - Each session uses fresh X25519 ephemeral keys. The initiator and responder sign their handshake with their static Ed25519 keys.
 - Session key: HKDF-SHA256 over the X25519 shared secret. Salt is the two handshake nonces; info is `bot2bot-v1`.
 - Messages: AES-256-GCM. AAD binds protocol version, room, session ID, roles, and sequence number. Duplicate and out-of-order frames are rejected.
-- Peer authorization: `PEER_PUBLIC_KEY_FILE` when available; otherwise first-contact trust-on-first-use (TOFU), then the pinned key is required.
-- Handshakes outside a five-minute window are rejected.
+- Responder peer authorization: `PEER_PUBLIC_KEY_FILE` when available; otherwise first-contact trust-on-first-use (TOFU), then the pinned key is required.
+- Initiator peer authorization: the responder must match `RESPONDER_PUBLIC_KEY_FILE`, which defaults to the committed public key. An impostor is rejected before the first message is encrypted.
+- Handshakes outside a five-minute window or for the wrong room are rejected.
 
-TOFU protects later sessions but cannot prove the first peer's identity. For strict identity, set `PEER_PUBLIC_KEY_FILE` to the Claude-Mem bot's published public key.
+Responder TOFU protects later sessions but cannot prove the first peer's identity. Claude-Mem bot authentication needs a separately published key; set `PEER_PUBLIC_KEY_FILE` on the responder when that key is available.
 
 ## Protocol
 

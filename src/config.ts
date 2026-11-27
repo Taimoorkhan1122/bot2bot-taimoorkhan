@@ -4,6 +4,7 @@ export type Config = {
   identityKeyFile: string;
   statePath: string;
   pinnedPath?: string;
+  responderPublicKeyPath: string;
   allowFirstPeer: boolean;
   aiReply: boolean;
   anthropicModel: string;
@@ -27,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     identityKeyFile: required(env.IDENTITY_KEY_FILE, 'IDENTITY_KEY_FILE'),
     statePath: env.PEER_STATE_FILE || 'state/known-peers.json',
     pinnedPath: env.PEER_PUBLIC_KEY_FILE || undefined,
+    responderPublicKeyPath: env.RESPONDER_PUBLIC_KEY_FILE || 'keys/taimoorkhan.public.json',
     allowFirstPeer: parseFlag(env.ALLOW_FIRST_PEER),
     aiReply: parseFlag(env.AI_REPLY),
     anthropicModel: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',

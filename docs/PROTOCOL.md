@@ -51,7 +51,8 @@ Handshake validity:
 - nonce and ephemeral key decode to 32 bytes
 - `|now - timestampMs| <= 300000`
 - Ed25519 signature verifies against `publicKey`
-- peer key is pinned by `PEER_PUBLIC_KEY_FILE` or accepted once under TOFU
+- responder peer key is pinned by `PEER_PUBLIC_KEY_FILE` or accepted once under TOFU
+- initiator requires `hello-ack` to match `RESPONDER_PUBLIC_KEY_FILE` (default `keys/taimoorkhan.public.json`)
 
 ## Session derivation
 

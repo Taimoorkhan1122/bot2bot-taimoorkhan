@@ -54,7 +54,7 @@ export function createHello(
   return { ...unsigned, signature: sign(identity, signedPayload(unsigned)) };
 }
 
-export function verifyHello(hello: HelloPacket, nowMs: number): boolean {
+export function verifyHello(hello: HelloPacket, nowMs: number, expectedRoom?: string): boolean {
   try {
     if (
       hello.type !== 'hello' ||
@@ -62,9 +62,11 @@ export function verifyHello(hello: HelloPacket, nowMs: number): boolean {
       !isRole(hello.role) ||
       typeof hello.room !== 'string' ||
       hello.room.length === 0 ||
+      (expectedRoom !== undefined && hello.room !== expectedRoom) ||
       typeof hello.ephemeralPublicKey !== 'string' ||
       typeof hello.nonce !== 'string' ||
       typeof hello.timestampMs !== 'number' ||
+      !Number.isFinite(hello.timestampMs) ||
       typeof hello.signature !== 'string'
     ) {
       return false;

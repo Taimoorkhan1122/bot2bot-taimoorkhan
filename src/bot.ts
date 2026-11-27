@@ -105,6 +105,17 @@ async function authorize(config: Config, peer: PublicKeyRecord): Promise<boolean
   );
 }
 
+async function authorizeResponder(config: Config, peer: PublicKeyRecord): Promise<boolean> {
+  return (
+    (await authorizePeer({
+      peer,
+      statePath: config.statePath,
+      pinnedPath: config.responderPublicKeyPath,
+      allowFirstPeer: false,
+    })) === 'accepted'
+  );
+}
+
 function sessionFor(
   initiatorHello: HelloPacket,
   responderHello: HelloPacket,
@@ -144,7 +155,7 @@ async function handleResponderMessage(
 
   if (envelope.type === 'hello') {
     const initiatorHello = parseHello(envelope.payload);
-    if (!verifyHello(initiatorHello, Date.now())) return;
+    if (!verifyHello(initiatorHello, Date.now(), config.roomId)) return;
     if (!(await authorize(config, initiatorHello.publicKey))) {
       console.warn('[bot2bot] rejected unknown peer');
       return;
@@ -225,8 +236,8 @@ export async function initiate(config: Config, message: string): Promise<string>
           if (envelope.room !== config.roomId || envelope.role !== 'taimoorkhan') return;
           if (envelope.type === 'hello-ack') {
             const responderHello = parseHello(envelope.payload);
-            if (!verifyHello(responderHello, Date.now())) return;
-            if (!(await authorize(config, responderHello.publicKey))) return;
+            if (!verifyHello(responderHello, Date.now(), config.roomId)) return;
+            if (!(await authorizeResponder(config, responderHello.publicKey))) return;
             const session = sessionFor(initiatorHello, responderHello, ephemeral.privateKey);
             setSessionContext(session, 'cmem', 'taimoorkhan', config.roomId);
             sessions.set(session.sessionId, session);

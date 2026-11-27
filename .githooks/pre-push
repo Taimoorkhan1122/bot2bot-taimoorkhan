@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+needle='"privateKey""Base64"[ ]*:'
+if git grep -n -I -E "$needle|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk-ant-[A-Za-z0-9_-]{20,}" -- .; then
+  echo "pre-push: secret-shaped content found in tracked files" >&2
+  exit 1
+fi

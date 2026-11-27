@@ -20,4 +20,20 @@ test('identity signs and verifies; stale hello rejected', () => {
   );
   assert.equal(verifyHello(hello, Date.now()), true);
   assert.equal(verifyHello(hello, Date.now() + 6 * 60_000), false);
+  assert.equal(verifyHello(hello, Date.now() - 6 * 60_000), false);
+});
+
+test('hello rejects non-finite timestamp and wrong room', () => {
+  const identity = generateIdentity();
+  const hello = createHello(
+    identity,
+    'cmem',
+    'bot2bot-test-local',
+    Buffer.alloc(32, 7),
+    Buffer.alloc(32, 8),
+    Date.now(),
+  );
+  assert.equal(verifyHello({ ...hello, timestampMs: Number.NaN }, Date.now()), false);
+  assert.equal(verifyHello(hello, Date.now(), 'other-room'), false);
+  assert.equal(verifyHello(hello, Date.now(), 'bot2bot-test-local'), true);
 });
