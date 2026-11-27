@@ -1,0 +1,27 @@
+{
+  "name": "bot2bot-taimoorkhan",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure bot-to-bot channel for Taimoor Khan and Claude-Mem",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "keygen": "node dist/src/cli.js keygen",
+    "start": "node dist/src/cli.js start",
+    "initiate": "node dist/src/cli.js initiate"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.68.0",
+    "mqtt": "^5.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
+    "typescript": "^5.9.0"
+  }
+}

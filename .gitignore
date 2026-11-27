@@ -1,0 +1,8 @@
+.DS_Store
+.env
+*.pem
+*.private.json
+state/
+dist/
+node_modules/
+.superpowers/
